@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2027 Hasta Takip Ajandası</title>
+
+  <!-- Mobil PWA / Ana Ekrana Ekle Meta Etiketleri -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="2027 Ajanda" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f766e" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Yazı Tipi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* Alt navigasyon için güvenli alan boşluğu */
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    /* Alttan kayan panel animasyonu */
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .sheet-animate {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .backdrop-animate {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    /* İnce kaydırma çubuğu */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+
+  <!-- Mobil Çerçeve (Masaüstünde ortalanmış telefon görünümü, mobilde tam ekran) -->
+  <div id="app" class="mx-auto min-h-screen w-full max-w-md bg-slate-50 shadow-xl flex flex-col relative">
+
+    <!-- Üst Başlık -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 pt-safe pb-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-brand-700">Hasta Takip</p>
+          <h1 id="headerTitle" class="text-lg font-extrabold text-slate-900 leading-tight">Günlük Ajanda</h1>
+        </div>
+        <button id="goTodayBtn" onclick="goToInitialDay()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 active:scale-95 transition">
+          21 Ara'ya Git
+        </button>
+      </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 pb-28 overflow-x-hidden"></main>
+
+    <!-- Alt Navigasyon Çubuğu -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-200 z-30 pb-safe pt-2 px-2">
+      <div class="grid grid-cols-4 gap-1">
+        <button onclick="switchTab('daily')" data-tab="daily" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="text-[11px] font-semibold">Günlük</span>
+        </button>
+        <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span class="text-[11px] font-semibold">Takvim</span>
+        </button>
+        <button onclick="switchTab('weekly')" data-tab="weekly" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span class="text-[11px] font-semibold">Hafta Özeti</span>
+        </button>
+        <button onclick="switchTab('search')" data-tab="search" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition relative">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <span class="text-[11px] font-semibold">Ara & Yedek</span>
+          <span id="reminderBadge" class="hidden absolute top-1 right-3 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Alttan Kayan Randevu Giriş Paneli (Bottom Sheet) -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 flex items-end justify-center">
+    <div class="backdrop-animate absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onclick="closeEntryModal()"></div>
+    <div class="sheet-animate relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Tutamaç ve Başlık -->
+      <div class="pt-3 pb-2 px-5 border-b border-slate-100 flex-shrink-0">
+        <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <p id="modalDateLabel" class="text-xs font-medium text-slate-500">Cumartesi, 2 Ocak 2027</p>
+            <h2 id="modalHourLabel" class="text-xl font-extrabold text-slate-900">09:00 Randevusu</h2>
+          </div>
+          <button onclick="closeEntryModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kaydırılabilir Form İçeriği -->
+      <div class="overflow-y-auto px-5 py-4 space-y-5 flex-1">
+        <!-- 1. Hasta Adı Soyadı ve Yaşı -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Hasta Adı Soyadı</label>
+            <input id="inputPatient" type="text" placeholder="Örn: Ayşe Yılmaz"
+              class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-base font-medium text-slate-900 focus:bg-white focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Yaş</label>
+            <input id="inputAge" type="number" inputmode="numeric" min="0" max="120" placeholder="28"
+              class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 py-3 text-base font-bold text-center text-slate-900 focus:bg-white focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 transition" />
+          </div>
+        </div>
+        <!-- Hızlı Yaş Seçimi (Dokunarak) -->
+        <div class="flex items-center gap-1.5 -mt-3 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-semibold text-slate-400 mr-0.5 whitespace-nowrap">Hızlı:</span>
+          <button type="button" onclick="setAge(18)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold active:scale-95">18</button>
+          <button type="button" onclick="setAge(25)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold active:scale-95">25</button>
+          <button type="button" onclick="setAge(35)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold active:scale-95">35</button>
+          <button type="button" onclick="setAge(45)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold active:scale-95">45</button>
+          <button type="button" onclick="setAge(55)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold active:scale-95">55</button>
+          <button type="button" onclick="setAge(65)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold active:scale-95">65</button>
+        </div>
+
+        <!-- 2. Hızlı İşlem Çipleri -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Yapılan İşlem (Dokunarak Seç)</label>
+          <div id="procedureChips" class="flex flex-wrap gap-2 mb-2.5"></div>
+          <input id="inputCustomProcedure" type="text" placeholder="+ Özel işlem yazın..."
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-brand-600 focus:outline-none transition" />
+        </div>
+
+        <!-- 3. Alınan Ödeme (₺) + Hızlı Tutarlar + Ödeme Türü -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold uppercase tracking-wide text-slate-500">Alınan Ödeme (₺)</label>
+            <button type="button" onclick="resetAmount()" class="text-xs font-semibold text-rose-600 active:scale-95">Sıfırla</button>
+          </div>
+          <div class="relative mb-2.5">
+            <input id="inputAmount" type="number" inputmode="numeric" min="0" placeholder="0"
+              class="w-full rounded-2xl border border-slate-300 bg-slate-50 pl-4 pr-10 py-3 text-xl font-extrabold text-slate-900 focus:bg-white focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 transition" />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">₺</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 mb-3">
+            <button type="button" onclick="addAmount(500)" class="py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold active:scale-95 transition">+500</button>
+            <button type="button" onclick="addAmount(1000)" class="py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold active:scale-95 transition">+1.000</button>
+            <button type="button" onclick="addAmount(2500)" class="py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold active:scale-95 transition">+2.500</button>
+            <button type="button" onclick="addAmount(5000)" class="py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold active:scale-95 transition">+5.000</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="paymentTypeGroup">
+            <button type="button" data-pay="Nakit" onclick="selectPaymentType('Nakit')" class="pay-btn py-2.5 rounded-xl border text-xs font-semibold active:scale-95 transition">💵 Nakit</button>
+            <button type="button" data-pay="Kart" onclick="selectPaymentType('Kart')" class="pay-btn py-2.5 rounded-xl border text-xs font-semibold active:scale-95 transition">💳 Kart</button>
+            <button type="button" data-pay="Havale" onclick="selectPaymentType('Havale')" class="pay-btn py-2.5 rounded-xl border text-xs font-semibold active:scale-95 transition">🏦 Havale</button>
+            <button type="button" data-pay="Ödenmedi" onclick="selectPaymentType('Ödenmedi')" class="pay-btn py-2.5 rounded-xl border text-xs font-semibold active:scale-95 transition">⏳ Ödenmedi</button>
+          </div>
+        </div>
+
+        <!-- 4. Not & Hatırlatma -->
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Not</label>
+            <textarea id="inputNote" rows="2" placeholder="Kısa not veya takip bilgisi..."
+              class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 transition"></textarea>
+          </div>
+
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🔔</span>
+                <div>
+                  <p class="text-sm font-bold text-slate-800">Hatırlatma Ekle</p>
+                  <p class="text-[11px] text-slate-500">Listedeki saatte çan ikonuyla vurgulanır</p>
+                </div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="inputReminderToggle" type="checkbox" class="sr-only peer" onchange="toggleReminderFields()" />
+                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+              </label>
+            </div>
+            <div id="reminderFields" class="hidden mt-3 pt-3 border-t border-amber-200/80 space-y-2">
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-slate-600 whitespace-nowrap">Saat:</label>
+                <input id="inputReminderTime" type="time" value="09:00"
+                  class="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-300" />
+              </div>
+              <input id="inputReminderText" type="text" placeholder="Hatırlatma metni (örn: Röntgen kontrolü iste)"
+                class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-300" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt Kaydet / Sil Butonları -->
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-white flex gap-2.5 flex-shrink-0 pb-safe">
+        <button id="deleteEntryBtn" type="button" onclick="deleteCurrentEntry()" class="hidden px-4 py-3.5 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm active:scale-95 transition">
+          Sil
+        </button>
+        <button type="button" onclick="saveCurrentEntry()" class="flex-1 py-3.5 rounded-2xl bg-brand-700 text-white font-bold text-base shadow-lg shadow-brand-700/20 active:scale-[0.98] transition">
+          Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Özel Onay Kutusu (confirm() yerine) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onclick="closeConfirmModal()"></div>
+    <div class="relative w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">Emin misiniz?</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm active:scale-95">Vazgeç</button>
+        <button id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm active:scale-95">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bildirim (Toast) -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon">✅</span>
+    <span id="toastText">Kaydedildi</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SABİTLER VE 2027 TAKVİM VERİLERİ
+    // =========================================================================
+    const STORAGE_KEY = 'ajanda_2027_records_v1';
+    const WEEKLY_NOTES_KEY = 'ajanda_2027_weekly_notes_v1';
+
+    const HOURS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+
+    const PROCEDURE_OPTIONS = [
+      'Muayene',
+      'Dolgu',
+      'Kanal Tedavisi',
+      'Diş Taşı Temizliği',
+      'Çekim',
+      'İmplant',
+      'Protez',
+      'Kontrol',
+      'Beyazlatma',
+      'Ortodonti'
+    ];
+
+    // Geçerli tarih aralığı: 21 Aralık 2026 – 31 Aralık 2027
+    const MIN_DATE = '2026-12-21';
+    const MAX_DATE = '2027-12-31';
+
+    // Takvim ayları (0 = Aralık 2026, 1 = Ocak 2027 ... 12 = Aralık 2027)
+    const CALENDAR_MONTHS = [
+      { year: 2026, month: 11, label: 'Aralık 2026' },
+      { year: 2027, month: 0, label: 'Ocak 2027' },
+      { year: 2027, month: 1, label: 'Şubat 2027' },
+      { year: 2027, month: 2, label: 'Mart 2027' },
+      { year: 2027, month: 3, label: 'Nisan 2027' },
+      { year: 2027, month: 4, label: 'Mayıs 2027' },
+      { year: 2027, month: 5, label: 'Haziran 2027' },
+      { year: 2027, month: 6, label: 'Temmuz 2027' },
+      { year: 2027, month: 7, label: 'Ağustos 2027' },
+      { year: 2027, month: 8, label: 'Eylül 2027' },
+      { year: 2027, month: 9, label: 'Ekim 2027' },
+      { year: 2027, month: 10, label: 'Kasım 2027' },
+      { year: 2027, month: 11, label: 'Aralık 2027' }
+    ];
+
+    const MONTH_NAMES = [
+      'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+    ];
+
+    const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+    // 2027 Türkiye Resmi Tatilleri
+    const HOLIDAYS_2027 = {
+      '2027-01-01': 'Yılbaşı',
+      '2027-03-08': 'Arife (yarım gün)',
+      '2027-03-09': 'Ramazan Bayramı',
+      '2027-03-10': 'Ramazan Bayramı',
+      '2027-03-11': 'Ramazan Bayramı',
+      '2027-04-23': '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı',
+      '2027-05-01': 'Emek ve Dayanışma Günü',
+      '2027-05-15': 'Arife (yarım gün)',
+      '2027-05-16': 'Kurban Bayramı',
+      '2027-05-17': 'Kurban Bayramı',
+      '2027-05-18': 'Kurban Bayramı',
+      '2027-05-19': 'Kurban Bayramı / 19 Mayıs',
+      '2027-07-15': 'Demokrasi ve Milli Birlik Günü',
+      '2027-08-30': 'Zafer Bayramı',
+      '2027-10-28': 'Arife (yarım gün)',
+      '2027-10-29': 'Cumhuriyet Bayramı'
+    };
+
+    // =========================================================================
+    // 2. UYGULAMA DURUMU (STATE)
+    // =========================================================================
+    let state = {
+      tab: 'daily', // 'daily' | 'calendar' | 'weekly' | 'search'
+      selectedDate: '2026-12-21', // Başlangıç günü: Pazartesi, 21 Aralık 2026
+      calendarMonthIndex: 0, // 0 = Aralık 2026
+      searchQuery: '',
+      searchFilter: 'all', // 'all' | 'reminders'
+      modalHour: null,
+      selectedProcedures: [],
+      selectedPaymentType: 'Nakit',
+      records: {},
+      weeklyNotes: {}
+    };
+
+    let confirmCallback = null;
+
+    // =========================================================================
+    // 3. YARDIMCI FONKSİYONLAR
+    // =========================================================================
+    function formatCurrency(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('tr-TR') + ' ₺';
+    }
+
+    function parseDateKey(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateLong(dateStr) {
+      const dt = parseDateKey(dateStr);
+      return `${DAY_NAMES[dt.getDay()]}, ${dt.getDate()} ${MONTH_NAMES[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    function formatDateShort(dateStr) {
+      const dt = parseDateKey(dateStr);
+      return `${dt.getDate()} ${MONTH_NAMES[dt.getMonth()]}`;
+    }
+
+    function getMondayOfWeek(dateStr) {
+      const dt = parseDateKey(dateStr);
+      const day = dt.getDay(); // 0=Pazar, 1=Pzt ... 6=Cmt
+      const diff = day === 0 ? -6 : 1 - day;
+      const monday = new Date(dt);
+      monday.setDate(dt.getDate() + diff);
+      return monday;
+    }
+
+    function getWeekDays(dateStr) {
+      const monday = getMondayOfWeek(dateStr);
+      const days = [];
+      for (let i = 0; i < 6; i++) { // Pazartesi - Cumartesi
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const key = toDateKey(d);
+        if (key >= MIN_DATE && key <= MAX_DATE) {
+          days.push(key);
+        }
+      }
+      return days;
+    }
+
+    function getCalendarMonthIndexFromDate(dateStr) {
+      const dt = parseDateKey(dateStr);
+      const idx = CALENDAR_MONTHS.findIndex(m => m.year === dt.getFullYear() && m.month === dt.getMonth());
+      return idx >= 0 ? idx : 0;
+    }
+
+    function getWeekKey(dateStr) {
+      return toDateKey(getMondayOfWeek(dateStr));
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(text, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // =========================================================================
+    // 4. LOCALSTORAGE YÖNETİMİ VE ÖRNEK VERİ
+    // =========================================================================
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          state.records = JSON.parse(saved);
+        } else {
+          // İlk açılışta uygulamanın nasıl göründüğünü göstermek için örnek kayıtlar
+          state.records = {
+            '2026-12-21': {
+              '10:00': {
+                patient: 'Ayşe Yılmaz',
+                age: 28,
+                procedures: ['Diş Taşı Temizliği', 'Kontrol'],
+                amount: 1500,
+                paymentType: 'Kart',
+                note: 'Hassasiyet için macun önerildi.',
+                reminder: true,
+                reminderTime: '09:30',
+                reminderText: 'Kontrol öncesi eski röntgeni aç'
+              },
+              '14:00': {
+                patient: 'Mehmet Kaya',
+                age: 42,
+                procedures: ['Dolgu'],
+                amount: 2500,
+                paymentType: 'Nakit',
+                note: 'Üst sağ azı dişi.',
+                reminder: false,
+                reminderTime: '14:00',
+                reminderText: ''
+              }
+            },
+            '2026-12-23': {
+              '11:00': {
+                patient: 'Zeynep Demir',
+                age: 35,
+                procedures: ['Muayene', 'İmplant'],
+                amount: 5000,
+                paymentType: 'Havale',
+                note: 'Kapora alındı, ikinci seans planlanacak.',
+                reminder: true,
+                reminderTime: '10:30',
+                reminderText: 'Ölçü setini hazırla'
+              }
+            }
+          };
+          saveData();
+        }
+
+        const savedNotes = localStorage.getItem(WEEKLY_NOTES_KEY);
+        if (savedNotes) {
+          state.weeklyNotes = JSON.parse(savedNotes);
+        }
+      } catch (e) {
+        console.error('Veri yükleme hatası:', e);
+        state.records = {};
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+        localStorage.setItem(WEEKLY_NOTES_KEY, JSON.stringify(state.weeklyNotes));
+        updateReminderBadge();
+      } catch (e) {
+        showToast('Kayıt sırasında hata oluştu', '⚠️');
+      }
+    }
+
+    function countAllReminders() {
+      let count = 0;
+      for (const dateKey in state.records) {
+        const dayObj = state.records[dateKey];
+        for (const hour in dayObj) {
+          if (dayObj[hour] && dayObj[hour].reminder) count++;
+        }
+      }
+      return count;
+    }
+
+    function updateReminderBadge() {
+      const badge = document.getElementById('reminderBadge');
+      const count = countAllReminders();
+      if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVİGASYON
+    // =========================================================================
+    function switchTab(tab) {
+      state.tab = tab;
+      if (tab === 'calendar') {
+        state.calendarMonthIndex = getCalendarMonthIndexFromDate(state.selectedDate);
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToInitialDay() {
+      state.selectedDate = MIN_DATE;
+      state.calendarMonthIndex = 0;
+      state.tab = 'daily';
+      render();
+    }
+
+    function changeDay(delta) {
+      const dt = parseDateKey(state.selectedDate);
+      dt.setDate(dt.getDate() + delta);
+      const key = toDateKey(dt);
+      if (key < MIN_DATE || key > MAX_DATE) {
+        showToast('Tarih aralığı: 21 Ara 2026 – 31 Ara 2027', '📅');
+        return;
+      }
+      state.selectedDate = key;
+      render();
+    }
+
+    function changeWeek(delta) {
+      const dt = parseDateKey(state.selectedDate);
+      dt.setDate(dt.getDate() + delta * 7);
+      const key = toDateKey(dt);
+      if (key < MIN_DATE || key > MAX_DATE) {
+        showToast('Tarih aralığı sınırındasınız', '📅');
+        return;
+      }
+      state.selectedDate = key;
+      render();
+    }
+
+    function selectDateFromCalendar(dateStr) {
+      state.selectedDate = dateStr;
+      state.tab = 'daily';
+      render();
+    }
+
+    // =========================================================================
+    // 6. EKRAN ÇİZİM FONKSİYONLARI (RENDER)
+    // =========================================================================
+    function render() {
+      // Alt navigasyon aktiflik durumu
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.tab;
+        btn.classList.toggle('text-brand-700', isActive);
+        btn.classList.toggle('bg-brand-50', isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+      });
+
+      const titleMap = {
+        daily: 'Günlük Ajanda',
+        calendar: 'Takvim (2026–2027)',
+        weekly: 'Hafta Özeti',
+        search: 'Ara & Yedekle'
+      };
+      document.getElementById('headerTitle').textContent = titleMap[state.tab];
+
+      const main = document.getElementById('mainContent');
+      if (state.tab === 'daily') {
+        main.innerHTML = renderDailyView();
+      } else if (state.tab === 'calendar') {
+        main.innerHTML = renderCalendarView();
+      } else if (state.tab === 'weekly') {
+        main.innerHTML = renderWeeklyView();
+      } else {
+        main.innerHTML = renderSearchView();
+      }
+      updateReminderBadge();
+    }
+
+    function renderDailyView() {
+      const dateStr = state.selectedDate;
+      const dt = parseDateKey(dateStr);
+      const isSunday = dt.getDay() === 0;
+      const holiday = HOLIDAYS_2027[dateStr];
+      const dayRecords = state.records[dateStr] || {};
+
+      let patientCount = 0;
+      let totalAmount = 0;
+      let reminderCount = 0;
+      HOURS.forEach(h => {
+        const r = dayRecords[h];
+        if (r) {
+          patientCount++;
+          totalAmount += Number(r.amount) || 0;
+          if (r.reminder) reminderCount++;
+        }
+      });
+
+      const slotsHtml = HOURS.map(hour => {
+        const r = dayRecords[hour];
+        if (!r) {
+          return `
+            <button onclick="openEntryModal('${hour}')" class="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-dashed border-slate-300 hover:border-brand-500 active:scale-[0.99] transition shadow-sm">
+              <div class="w-14 flex-shrink-0 text-center py-1.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">
+                ${hour}
+              </div>
+              <div class="flex-1 text-sm font-medium text-slate-400">
+                + Randevu eklemek için dokun
+              </div>
+            </button>
+          `;
+        }
+
+        const procText = (r.procedures && r.procedures.length > 0) ? r.procedures.join(', ') : '';
+        const remHtml = r.reminder ? `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+            🔔 ${escapeHtml(r.reminderTime || hour)}
+          </span>` : '';
+
+        return `
+          <button onclick="openEntryModal('${hour}')" class="w-full text-left flex items-start gap-3 p-3.5 rounded-2xl bg-white border ${r.reminder ? 'border-amber-300 ring-1 ring-amber-100' : 'border-brand-200'} shadow-sm active:scale-[0.99] transition">
+            <div class="w-14 flex-shrink-0 text-center py-2 rounded-xl ${r.reminder ? 'bg-amber-500 text-white' : 'bg-brand-700 text-white'} font-extrabold text-sm">
+              ${hour}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <p class="text-base font-bold text-slate-900 truncate">${escapeHtml(r.patient || 'İsimsiz Hasta')}</p>
+                  ${r.age ? `<span class="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-brand-50 text-brand-800 border border-brand-200 text-[11px] font-bold">${escapeHtml(r.age)} yaş</span>` : ''}
+                </div>
+                ${Number(r.amount) > 0 ? `<span class="text-sm font-extrabold text-brand-700 whitespace-nowrap">${formatCurrency(r.amount)}</span>` : ''}
+              </div>
+              ${procText ? `<p class="text-xs font-semibold text-slate-600 mt-0.5 truncate">${escapeHtml(procText)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                ${r.paymentType ? `<span class="px-2 py-0.5 rounded-full ${r.paymentType === 'Ödenmedi' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'} text-[11px] font-semibold">${escapeHtml(r.paymentType)}</span>` : ''}
+                ${remHtml}
+              </div>
+              ${r.note ? `<p class="text-xs text-slate-500 mt-1.5 line-clamp-1">📝 ${escapeHtml(r.note)}</p>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <!-- Tarih Seçici -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <button onclick="changeDay(-1)" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="flex-1 text-center px-2">
+            <p class="text-base font-extrabold text-slate-900">${formatDateLong(dateStr)}</p>
+            <div class="flex items-center justify-center gap-1.5 mt-0.5">
+              ${holiday ? `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">🇹🇷 ${holiday}</span>` : ''}
+              ${isSunday ? `<span class="inline-block px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold">Pazar (Tatil)</span>` : ''}
+            </div>
+          </div>
+          <button onclick="changeDay(1)" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- Günlük Özet Kartı -->
+        <div class="rounded-3xl bg-gradient-to-br from-brand-700 to-teal-800 text-white p-4 shadow-lg shadow-brand-900/15 mb-4">
+          <div class="grid grid-cols-3 divide-x divide-white/20 text-center">
+            <div class="px-1">
+              <p class="text-[11px] text-brand-100 font-medium">Hasta</p>
+              <p class="text-xl font-extrabold mt-0.5">${patientCount}</p>
+            </div>
+            <div class="px-1">
+              <p class="text-[11px] text-brand-100 font-medium">Gün Sonu</p>
+              <p class="text-lg font-extrabold mt-0.5 leading-7">${formatCurrency(totalAmount)}</p>
+            </div>
+            <div class="px-1">
+              <p class="text-[11px] text-brand-100 font-medium">Hatırlatma</p>
+              <p class="text-xl font-extrabold mt-0.5">${reminderCount}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saatlik Slot Listesi -->
+        <div class="space-y-2.5">
+          ${slotsHtml}
+        </div>
+      `;
+    }
+
+    function renderCalendarView() {
+      const mIdx = state.calendarMonthIndex;
+      const current = CALENDAR_MONTHS[mIdx];
+      const y = current.year;
+      const m = current.month;
+      const firstDay = new Date(y, m, 1);
+      const lastDate = new Date(y, m + 1, 0).getDate();
+      // Pazartesi=0 ... Pazar=6
+      let startOffset = firstDay.getDay() - 1;
+      if (startOffset < 0) startOffset = 6;
+
+      let cells = '';
+      for (let i = 0; i < startOffset; i++) {
+        cells += `<div class="h-12"></div>`;
+      }
+
+      for (let d = 1; d <= lastDate; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const inRange = key >= MIN_DATE && key <= MAX_DATE;
+        const dt = new Date(y, m, d);
+        const isSunday = dt.getDay() === 0;
+        const holiday = HOLIDAYS_2027[key];
+        const isSelected = key === state.selectedDate;
+        const dayRec = state.records[key];
+        const count = dayRec ? Object.keys(dayRec).length : 0;
+
+        if (!inRange) {
+          cells += `
+            <div class="h-12 rounded-xl border border-slate-100 bg-slate-50 text-slate-300 flex items-center justify-center text-sm font-medium">
+              ${d}
+            </div>
+          `;
+          continue;
+        }
+
+        let classes = 'bg-white border-slate-200 text-slate-800';
+        if (holiday) classes = 'bg-rose-50 border-rose-200 text-rose-700';
+        else if (isSunday) classes = 'bg-slate-100 border-slate-200 text-slate-400';
+
+        if (isSelected) classes = 'bg-brand-700 border-brand-700 text-white shadow-md';
+
+        cells += `
+          <button onclick="selectDateFromCalendar('${key}')" class="h-12 rounded-xl border ${classes} flex flex-col items-center justify-center relative active:scale-95 transition">
+            <span class="text-sm font-bold leading-none">${d}</span>
+            ${count > 0 ? `<span class="mt-1 w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-brand-500'}"></span>` : ''}
+          </button>
+        `;
+      }
+
+      const monthHolidays = Object.entries(HOLIDAYS_2027)
+        .filter(([k]) => k.startsWith(`${y}-${String(m + 1).padStart(2, '0')}-`));
+
+      return `
+        <!-- Ay Seçici -->
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="state.calendarMonthIndex = Math.max(0, state.calendarMonthIndex - 1); render();" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <h2 class="text-lg font-extrabold text-slate-900">${current.label}</h2>
+          <button onclick="state.calendarMonthIndex = Math.min(${CALENDAR_MONTHS.length - 1}, state.calendarMonthIndex + 1); render();" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- Hızlı Ay Geçişi -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-3">
+          ${CALENDAR_MONTHS.map((item, idx) => `
+            <button onclick="state.calendarMonthIndex = ${idx}; render();" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${idx === mIdx ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-slate-600 border-slate-200'}">
+              ${item.year === 2026 ? 'Ara 26' : MONTH_NAMES[item.month]}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Haftanın Günleri -->
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+          <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div class="text-slate-400">Paz</div>
+        </div>
+
+        <!-- Gün Izgarası -->
+        <div class="grid grid-cols-7 gap-1.5 mb-4">
+          ${cells}
+        </div>
+
+        <!-- Açıklama -->
+        <div class="flex flex-wrap gap-3 text-xs text-slate-600 mb-4 px-1">
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-300"></span> Resmi Tatil</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200"></span> Pazar</div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span> Kayıt var</div>
+        </div>
+
+        <!-- Bu Aydaki Resmi Tatiller -->
+        ${monthHolidays.length > 0 ? `
+          <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-rose-700 mb-2">Bu Aydaki Resmi Tatiller</h3>
+            <ul class="space-y-1.5 text-sm text-rose-900">
+              ${monthHolidays.map(([k, name]) => `
+                <li class="flex items-center justify-between">
+                  <span class="font-bold">${formatDateShort(k)}</span>
+                  <span class="text-xs font-medium">${name}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function renderWeeklyView() {
+      const weekDays = getWeekDays(state.selectedDate);
+      const weekKey = getWeekKey(state.selectedDate);
+      const weekNote = state.weeklyNotes[weekKey] || '';
+
+      let weekPatients = 0;
+      let weekTotal = 0;
+
+      const rowsHtml = weekDays.map(dKey => {
+        const dt = parseDateKey(dKey);
+        const dayObj = state.records[dKey] || {};
+        const count = Object.keys(dayObj).length;
+        let sum = 0;
+        Object.values(dayObj).forEach(r => { sum += Number(r.amount) || 0; });
+        weekPatients += count;
+        weekTotal += sum;
+        const holiday = HOLIDAYS_2027[dKey];
+
+        return `
+          <button onclick="selectDateFromCalendar('${dKey}')" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm active:scale-[0.99] transition text-left">
+            <div>
+              <p class="text-sm font-bold text-slate-900">${DAY_NAMES[dt.getDay()]}, ${formatDateShort(dKey)}</p>
+              ${holiday ? `<p class="text-[11px] font-semibold text-rose-600">🇹🇷 ${holiday}</p>` : `<p class="text-[11px] text-slate-500">${count > 0 ? `${count} hasta kaydı` : 'Kayıt yok'}</p>`}
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-extrabold ${sum > 0 ? 'text-brand-700' : 'text-slate-400'}">${formatCurrency(sum)}</p>
+              <span class="text-[11px] text-slate-400">Aç ›</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const rangeText = weekDays.length > 0
+        ? `${formatDateShort(weekDays[0])} ${parseDateKey(weekDays[0]).getFullYear()} – ${formatDateShort(weekDays[weekDays.length - 1])} ${parseDateKey(weekDays[weekDays.length - 1]).getFullYear()}`
+        : 'Seçili Hafta';
+
+      return `
+        <!-- Hafta Seçici -->
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="changeWeek(-1)" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="text-center">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Seçili Hafta</p>
+            <h2 class="text-base font-extrabold text-slate-900">${rangeText}</h2>
+          </div>
+          <button onclick="changeWeek(1)" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- Haftalık Genel Özet -->
+        <div class="rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 text-white p-5 shadow-lg mb-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-300 font-medium">Hafta Toplamı</p>
+              <p class="text-2xl font-extrabold mt-0.5">${formatCurrency(weekTotal)}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-slate-300 font-medium">Toplam Hasta</p>
+              <p class="text-2xl font-extrabold mt-0.5 text-brand-300">${weekPatients}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Günlük Satırlar (Pzt-Cmt) -->
+        <div class="space-y-2 mb-5">
+          ${rowsHtml}
+        </div>
+
+        <!-- Haftanın Notu -->
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <label class="block text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-2">Haftanın Notu</label>
+          <textarea oninput="saveWeeklyNote('${weekKey}', this.value)" rows="3" placeholder="Bu hafta için genel notlar, ödemeler veya malzeme eksikleri..."
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:bg-white focus:border-brand-600 focus:outline-none transition">${escapeHtml(weekNote)}</textarea>
+          <p class="text-[11px] text-slate-400 mt-1.5">Yazdığınız not otomatik olarak kaydedilir.</p>
+        </div>
+      `;
+    }
+
+    function saveWeeklyNote(weekKey, val) {
+      state.weeklyNotes[weekKey] = val;
+      try {
+        localStorage.setItem(WEEKLY_NOTES_KEY, JSON.stringify(state.weeklyNotes));
+      } catch (e) {}
+    }
+
+    function renderSearchView() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const allEntries = [];
+      for (const [dateKey, dayObj] of Object.entries(state.records)) {
+        for (const [hour, r] of Object.entries(dayObj)) {
+          if (!r) continue;
+          allEntries.push({ dateKey, hour, ...r });
+        }
+      }
+      // Tarihe ve saate göre sırala
+      allEntries.sort((a, b) => (a.dateKey + a.hour).localeCompare(b.dateKey + b.hour));
+
+      const filtered = allEntries.filter(item => {
+        if (state.searchFilter === 'reminders' && !item.reminder) return false;
+        if (!q) return true;
+        const haystack = `${item.patient || ''} ${(item.procedures || []).join(' ')} ${item.note || ''} ${item.reminderText || ''}`.toLowerCase();
+        return haystack.includes(q);
+      });
+
+      const listHtml = filtered.length === 0
+        ? `<div class="text-center py-8 text-slate-400 text-sm">Eşleşen kayıt bulunamadı.</div>`
+        : filtered.map(item => `
+          <button onclick="selectDateFromCalendar('${item.dateKey}')" class="w-full text-left p-3.5 rounded-2xl bg-white border ${item.reminder ? 'border-amber-300' : 'border-slate-200'} shadow-sm active:scale-[0.99] transition">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+              <span class="text-brand-700">${formatDateShort(item.dateKey)} ${parseDateKey(item.dateKey).getFullYear()} · ${item.hour}</span>
+              ${item.reminder ? `<span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">🔔 ${escapeHtml(item.reminderTime || item.hour)}</span>` : ''}
+            </div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.patient || 'İsimsiz Hasta')}</p>
+                ${item.age ? `<span class="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-brand-50 text-brand-800 text-[10px] font-bold">${escapeHtml(item.age)} yaş</span>` : ''}
+              </div>
+              ${Number(item.amount) > 0 ? `<span class="text-sm font-extrabold text-slate-800">${formatCurrency(item.amount)}</span>` : ''}
+            </div>
+            ${(item.procedures && item.procedures.length) ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHtml(item.procedures.join(', '))}</p>` : ''}
+            ${item.reminderText ? `<p class="text-xs font-medium text-amber-800 mt-1">🔔 ${escapeHtml(item.reminderText)}</p>` : ''}
+          </button>
+        `).join('');
+
+      return `
+        <!-- Arama Kutusu -->
+        <div class="relative mb-3">
+          <input type="text" value="${escapeHtml(state.searchQuery)}" oninput="state.searchQuery = this.value; renderSearchListOnly();" placeholder="Hasta adı, işlem veya not ara..."
+            class="w-full rounded-2xl border border-slate-300 bg-white pl-10 pr-4 py-3 text-sm font-medium text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200" />
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+        </div>
+
+        <!-- Filtre Butonları -->
+        <div class="flex gap-2 mb-4">
+          <button onclick="state.searchFilter = 'all'; render();" class="flex-1 py-2.5 rounded-xl text-xs font-bold border transition ${state.searchFilter === 'all' ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-slate-600 border-slate-200'}">
+            Tüm Kayıtlar (${allEntries.length})
+          </button>
+          <button onclick="state.searchFilter = 'reminders'; render();" class="flex-1 py-2.5 rounded-xl text-xs font-bold border transition ${state.searchFilter === 'reminders' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200'}">
+            🔔 Hatırlatmalar (${countAllReminders()})
+          </button>
+        </div>
+
+        <!-- Liste -->
+        <div id="searchResultsList" class="space-y-2 mb-6">
+          ${listHtml}
+        </div>
+
+        <!-- Yedekleme Paneli -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Yedekleme & Veri Güvenliği</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Tüm kayıtlar yalnızca bu cihazda saklanır. Düzenli yedek almanız önerilir.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportBackup()" class="py-3 rounded-2xl bg-brand-700 text-white text-xs font-bold active:scale-95 transition flex items-center justify-center gap-1.5">
+              ⬇️ Yedek İndir
+            </button>
+            <label class="py-3 rounded-2xl bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
+              ⬆️ Yedek Yükle
+              <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+            </label>
+          </div>
+          <button onclick="confirmClearAll()" class="w-full py-2.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 active:scale-95 transition">
+            Tüm Verileri Temizle
+          </button>
+        </div>
+      `;
+    }
+
+    function renderSearchListOnly() {
+      const container = document.getElementById('searchResultsList');
+      if (!container) return;
+      const q = state.searchQuery.trim().toLowerCase();
+      const allEntries = [];
+      for (const [dateKey, dayObj] of Object.entries(state.records)) {
+        for (const [hour, r] of Object.entries(dayObj)) {
+          if (!r) continue;
+          allEntries.push({ dateKey, hour, ...r });
+        }
+      }
+      allEntries.sort((a, b) => (a.dateKey + a.hour).localeCompare(b.dateKey + b.hour));
+      const filtered = allEntries.filter(item => {
+        if (state.searchFilter === 'reminders' && !item.reminder) return false;
+        if (!q) return true;
+        const haystack = `${item.patient || ''} ${(item.procedures || []).join(' ')} ${item.note || ''} ${item.reminderText || ''}`.toLowerCase();
+        return haystack.includes(q);
+      });
+      container.innerHTML = filtered.length === 0
+        ? `<div class="text-center py-8 text-slate-400 text-sm">Eşleşen kayıt bulunamadı.</div>`
+        : filtered.map(item => `
+          <button onclick="selectDateFromCalendar('${item.dateKey}')" class="w-full text-left p-3.5 rounded-2xl bg-white border ${item.reminder ? 'border-amber-300' : 'border-slate-200'} shadow-sm active:scale-[0.99] transition">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+              <span class="text-brand-700">${formatDateShort(item.dateKey)} ${parseDateKey(item.dateKey).getFullYear()} · ${item.hour}</span>
+              ${item.reminder ? `<span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">🔔 ${escapeHtml(item.reminderTime || item.hour)}</span>` : ''}
+            </div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.patient || 'İsimsiz Hasta')}</p>
+                ${item.age ? `<span class="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-brand-50 text-brand-800 text-[10px] font-bold">${escapeHtml(item.age)} yaş</span>` : ''}
+              </div>
+              ${Number(item.amount) > 0 ? `<span class="text-sm font-extrabold text-slate-800">${formatCurrency(item.amount)}</span>` : ''}
+            </div>
+            ${(item.procedures && item.procedures.length) ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHtml(item.procedures.join(', '))}</p>` : ''}
+            ${item.reminderText ? `<p class="text-xs font-medium text-amber-800 mt-1">🔔 ${escapeHtml(item.reminderText)}</p>` : ''}
+          </button>
+        `).join('');
+    }
+
+    // =========================================================================
+    // 7. RANDEVU GİRİŞ PANELİ (BOTTOM SHEET) İŞLEMLERİ
+    // =========================================================================
+    function openEntryModal(hour) {
+      state.modalHour = hour;
+      const dayRecords = state.records[state.selectedDate] || {};
+      const existing = dayRecords[hour];
+
+      document.getElementById('modalDateLabel').textContent = formatDateLong(state.selectedDate);
+      document.getElementById('modalHourLabel').textContent = `${hour} Randevusu`;
+
+      document.getElementById('inputPatient').value = existing?.patient || '';
+      document.getElementById('inputAge').value = existing?.age ?? '';
+      document.getElementById('inputAmount').value = existing?.amount ? existing.amount : '';
+      document.getElementById('inputNote').value = existing?.note || '';
+      document.getElementById('inputCustomProcedure').value = '';
+
+      // Seçili işlemler
+      state.selectedProcedures = existing?.procedures ? [...existing.procedures] : [];
+      renderProcedureChips();
+
+      // Ödeme türü
+      state.selectedPaymentType = existing?.paymentType || 'Nakit';
+      updatePaymentButtonsUI();
+
+      // Hatırlatma
+      const remToggle = document.getElementById('inputReminderToggle');
+      remToggle.checked = Boolean(existing?.reminder);
+      document.getElementById('inputReminderTime').value = existing?.reminderTime || hour;
+      document.getElementById('inputReminderText').value = existing?.reminderText || '';
+      toggleReminderFields();
+
+      // Sil butonu görünürlüğü
+      document.getElementById('deleteEntryBtn').classList.toggle('hidden', !existing);
+
+      document.getElementById('entryModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeEntryModal() {
+      document.getElementById('entryModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function renderProcedureChips() {
+      const container = document.getElementById('procedureChips');
+      // Standart + varsa önceden eklenmiş özel işlemler
+      const allChips = [...PROCEDURE_OPTIONS];
+      state.selectedProcedures.forEach(p => {
+        if (!allChips.includes(p)) allChips.push(p);
+      });
+
+      container.innerHTML = allChips.map(proc => {
+        const selected = state.selectedProcedures.includes(proc);
+        return `
+          <button type="button" onclick="toggleProcedure('${escapeHtml(proc)}')" class="px-3 py-2 rounded-xl text-xs font-bold border transition active:scale-95 ${selected ? 'bg-brand-700 text-white border-brand-700 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+            ${selected ? '✓ ' : ''}${escapeHtml(proc)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleProcedure(proc) {
+      if (state.selectedProcedures.includes(proc)) {
+        state.selectedProcedures = state.selectedProcedures.filter(p => p !== proc);
+      } else {
+        state.selectedProcedures.push(proc);
+      }
+      renderProcedureChips();
+    }
+
+    function setAge(val) {
+      document.getElementById('inputAge').value = val;
+    }
+
+    function addAmount(delta) {
+      const input = document.getElementById('inputAmount');
+      const current = Number(input.value) || 0;
+      input.value = current + delta;
+    }
+
+    function resetAmount() {
+      document.getElementById('inputAmount').value = '';
+    }
+
+    function selectPaymentType(type) {
+      state.selectedPaymentType = type;
+      updatePaymentButtonsUI();
+    }
+
+    function updatePaymentButtonsUI() {
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        const isSelected = btn.dataset.pay === state.selectedPaymentType;
+        btn.className = `pay-btn py-2.5 rounded-xl border text-sm font-semibold active:scale-95 transition ${
+          isSelected
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-200'
+        }`;
+      });
+    }
+
+    function toggleReminderFields() {
+      const checked = document.getElementById('inputReminderToggle').checked;
+      document.getElementById('reminderFields').classList.toggle('hidden', !checked);
+    }
+
+    function saveCurrentEntry() {
+      const patient = document.getElementById('inputPatient').value.trim();
+      const ageVal = document.getElementById('inputAge').value.trim();
+      const age = ageVal === '' ? '' : Number(ageVal);
+      const customProc = document.getElementById('inputCustomProcedure').value.trim();
+      const procedures = [...state.selectedProcedures];
+      if (customProc && !procedures.includes(customProc)) {
+        procedures.push(customProc);
+      }
+      const amount = Number(document.getElementById('inputAmount').value) || 0;
+      const note = document.getElementById('inputNote').value.trim();
+      const reminder = document.getElementById('inputReminderToggle').checked;
+      const reminderTime = document.getElementById('inputReminderTime').value || state.modalHour;
+      const reminderText = document.getElementById('inputReminderText').value.trim();
+
+      // Tamamen boşsa uyarı ver
+      if (!patient && age === '' && procedures.length === 0 && amount === 0 && !note && !reminder) {
+        showToast('Lütfen en az bir bilgi girin', 'ℹ️');
+        return;
+      }
+
+      if (!state.records[state.selectedDate]) {
+        state.records[state.selectedDate] = {};
+      }
+      state.records[state.selectedDate][state.modalHour] = {
+        patient,
+        age,
+        procedures,
+        amount,
+        paymentType: state.selectedPaymentType,
+        note,
+        reminder,
+        reminderTime,
+        reminderText
+      };
+
+      saveData();
+      closeEntryModal();
+      render();
+      showToast('Randevu kaydedildi', '✅');
+    }
+
+    function deleteCurrentEntry() {
+      openConfirmModal(
+        'Kaydı Sil',
+        `${formatDateShort(state.selectedDate)} ${state.modalHour} kaydını silmek istediğinize emin misiniz?`,
+        () => {
+          if (state.records[state.selectedDate]) {
+            delete state.records[state.selectedDate][state.modalHour];
+            if (Object.keys(state.records[state.selectedDate]).length === 0) {
+              delete state.records[state.selectedDate];
+            }
+          }
+          saveData();
+          closeEntryModal();
+          render();
+          showToast('Kayıt silindi', '🗑️');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 8. YEDEKLEME (JSON İNDİR / YÜKLE)
+    // =========================================================================
+    function exportBackup() {
+      const payload = {
+        app: '2027 Hasta Takip Ajandası',
+        exportedAt: new Date().toISOString(),
+        records: state.records,
+        weeklyNotes: state.weeklyNotes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `2027_hasta_takip_yedek_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Yedek dosyası indirildi', '⬇️');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || typeof data.records !== 'object') {
+            throw new Error('Geçersiz format');
+          }
+          state.records = data.records;
+          state.weeklyNotes = data.weeklyNotes || {};
+          saveData();
+          render();
+          showToast('Yedek başarıyla yüklendi', '✅');
+        } catch (err) {
+          showToast('Geçersiz yedek dosyası', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmClearAll() {
+      openConfirmModal(
+        'Tüm Verileri Temizle',
+        'Telefondaki tüm 2027 randevu ve not kayıtları kalıcı olarak silinecektir. Önce yedek almanız önerilir.',
+        () => {
+          state.records = {};
+          state.weeklyNotes = {};
+          saveData();
+          render();
+          showToast('Tüm veriler temizlendi', '🧹');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 9. BAŞLATMA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      render();
+    });
+  </script>
+</body>
+</html>
